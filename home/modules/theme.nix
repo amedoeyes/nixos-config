@@ -235,7 +235,7 @@ in
       };
       default = {
         name = "monospace";
-        size = 10;
+        size = 12;
       };
     };
   };
