@@ -49,7 +49,6 @@
   networking = {
     useNetworkd = lib.mkDefault true;
     firewall.enable = lib.mkDefault true;
-    nameservers = lib.mkDefault [ "9.9.9.9" ];
     wireless = {
       secretsFile = lib.mkDefault "/etc/nixos/wifi-passwords";
       networks = {
@@ -83,10 +82,7 @@
 
   services = {
     getty.extraArgs = lib.mkDefault [ "--noissue" ];
-    openssh = {
-      enable = lib.mkDefault true;
-      ports = lib.mkDefault [ 2222 ];
-    };
+    openssh.enable = lib.mkDefault true;
     smartd.enable = lib.mkDefault true;
     udisks2.enable = lib.mkDefault true;
   };
