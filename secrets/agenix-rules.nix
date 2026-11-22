@@ -4,7 +4,6 @@ in
 {
   "dovecot-passwd.age".publicKeys = [ sclera ];
   "grafana-secret-key.age".publicKeys = [ sclera ];
-  "nextcloud-admin-pass.age".publicKeys = [ sclera ];
   "nextcloud-secrets.json.age".publicKeys = [ sclera ];
   "onlyoffice-jwt.age".publicKeys = [ sclera ];
   "onlyoffice-nonce.age".publicKeys = [ sclera ];

@@ -1387,11 +1387,6 @@
             owner = "grafana";
             group = "grafana";
           };
-          nextcloud-admin-pass = {
-            file = ../secrets/nextcloud-admin-pass.age;
-            owner = "nextcloud";
-            group = "nextcloud";
-          };
           "nextcloud-secrets.json" = {
             file = ../secrets/nextcloud-secrets.json.age;
             owner = "nextcloud";
