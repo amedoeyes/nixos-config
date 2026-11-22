@@ -1125,8 +1125,6 @@
               forceSSL = true;
               enableACME = true;
               extraConfig = ''
-                allow 192.168.1.0/24;
-                deny all;
                 if ($clanker_ua = 1) { return 403; }
               '';
             };
