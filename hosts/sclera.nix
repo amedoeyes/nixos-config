@@ -684,14 +684,6 @@
           ];
       };
 
-      nixpkgs.overlays = [
-        (final: prev: {
-          pihole-ftl = prev.pihole-ftl.overrideAttrs (oldAttrs: {
-            NIX_CFLAGS_COMPILE = (oldAttrs.NIX_CFLAGS_COMPILE or "") + " -Wno-error";
-          });
-        })
-      ];
-
       services = {
         openssh = {
           settings = {
@@ -1256,7 +1248,6 @@
           https = true;
           secretFile = config.age.secrets."nextcloud-secrets.json".path;
           config = {
-            adminpassFile = config.age.secrets.nextcloud-admin-pass.path;
             dbtype = "pgsql";
           };
           extraApps = {
