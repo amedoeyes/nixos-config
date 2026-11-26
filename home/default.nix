@@ -11,7 +11,7 @@
     };
     users = builtins.mapAttrs (username: user: {
       imports = [
-        ./modules
+        ../modules
         ./programs
         ./services
         ./window_managers

@@ -6,7 +6,10 @@
   ...
 }:
 {
-  imports = [ host.system ];
+  imports = [
+    ../modules
+    host.system
+  ];
 
   nixpkgs.overlays = [ (_: pkgs: import ../pkgs { inherit pkgs inputs; }) ];
 
