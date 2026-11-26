@@ -15,10 +15,10 @@ in
         showPanelJumps = false;
         showRandomTip = false;
         tabWidth = 2;
-        authorColors."*" = "#${c06.hex}";
-        branchColorPatterns."*" = "#${c06.hex}";
         theme = {
           activeBorderColor = [ "#${c10.hex}" ];
+          authorColors."*" = "#${c06.hex}";
+          branchColorPatterns."*" = "#${c06.hex}";
           cherryPickedCommitBgColor = [ "#${c10.hex}" ];
           cherryPickedCommitFgColor = [ "#${c10.hex}" ];
           defaultFgColor = [ "#${c10.hex}" ];
