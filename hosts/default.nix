@@ -3,6 +3,7 @@
   inputs,
   pkgs,
   lib,
+  config,
   ...
 }:
 {
@@ -79,7 +80,25 @@
     ];
   };
 
+  qt = {
+    enable = lib.mkDefault true;
+    platformTheme = "gnome";
+    style = if config.theme.palette == "dark" then "adwaita-dark" else "adwaita";
+  };
+
   programs = {
+    dconf = {
+      enable = lib.mkDefault true;
+      profiles.user.databases = [
+        {
+          settings = {
+            "org/gnome/desktop/interface" = {
+              color-scheme = "prefer-${config.theme.palette}";
+            };
+          };
+        }
+      ];
+    };
     fish.enable = lib.mkDefault true;
   };
 
