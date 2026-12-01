@@ -78,7 +78,7 @@ writeShellScriptBin "mpris" ''
   function notify_progress {
     local artist album title art_path duration position time progress
 
-    artist=$(${lib.getExe mprisctl} metadata xesam:albumArtist)
+    artist=$(${lib.getExe mprisctl} metadata xesam:artist)
     album=$(${lib.getExe mprisctl} metadata xesam:album)
     title=$(${lib.getExe mprisctl} metadata xesam:title)
     status=$([ "$(${lib.getExe mprisctl} player-properties PlaybackStatus)" == "Playing" ] && printf "" || printf "")
