@@ -1,59 +1,10 @@
 {
   writeShellScriptBin,
   lib,
-  wget,
-  ffmpeg,
   libnotify,
-  cmus,
   mprisctl,
 }:
 writeShellScriptBin "mpris" ''
-  function sanitize {
-     sed 's/[\/\\:*?"<>| ]/_/g'<<< "$1"
-  }
-
-  function get_art_path {
-    local cache_dir player_dir art_url art_path song_path player artist album
-
-    cache_dir="$XDG_CACHE_HOME/mpris"
-    [ ! -d "$cache_dir" ] && mkdir -p "$cache_dir"
-
-    player=$(sanitize $(${lib.getExe mprisctl} player))
-    player_dir="$cache_dir/$player"
-
-    art_url=$(${lib.getExe mprisctl} metadata mpris:artUrl)
-    if [[ -n $art_url ]]; then
-      case "$art_url" in
-      file://*) echo "''${art_url#file://}" ;;
-      https://*)
-        [ ! -d "$player_dir" ] && mkdir -p "$player_dir"
-
-        art_path="$player_dir/$(basename "$art_url")"
-        [ ! -e "$art_path" ] && ${lib.getExe wget} -q "$art_url" -O "$art_path"
-
-        echo "$art_path"
-        ;;
-      esac
-    else
-      # HACK: until cmus support mpris artUrl
-      if [[ "$player" == "org.mpris.MediaPlayer2.cmus" ]]; then
-        [ ! -d "$player_dir" ] && mkdir -p "$player_dir"
-
-        artist=$(sanitize $(${lib.getExe' cmus "cmus-remote"} -Q | grep -w 'tag albumartist' | cut -d ' ' -f 3-))
-        album=$(sanitize $(${lib.getExe' cmus "cmus-remote"} -Q | grep -w 'tag album' | cut -d ' ' -f 3-))
-        art_path="$player_dir/$artist - $album.png"
-
-        if [ ! -e "$art_path" ]; then
-          song_path=$(${lib.getExe' cmus "cmus-remote"} -Q | grep 'file' | cut -d ' ' -f 2-)
-          ${lib.getExe ffmpeg} -loglevel quiet -i "$song_path" -an -vcodec copy "$art_path"
-        fi
-
-        echo "$art_path"
-      fi
-    fi
-
-  }
-
   function convert_time {
     local micro min sec
 
@@ -65,42 +16,53 @@ writeShellScriptBin "mpris" ''
   }
 
   function notify {
-    local artist album title art_path
+    local -A metadata
 
-    artist=$(${lib.getExe mprisctl} metadata xesam:artist)
-    album=$(${lib.getExe mprisctl} metadata xesam:album)
-    title=$(${lib.getExe mprisctl} metadata xesam:title)
-    art_path=$(get_art_path)
+    while IFS= read -r line; do
+      metadata[''${line%%: *}]=''${line#*: }
+    done <<<"$(${lib.getExe mprisctl} metadata)"
 
-    ${lib.getExe' libnotify "notify-send"} -a "mpris" "$title" "''${artist:+$artist}''${album:+\n$album}" -i "''${art_path:- }" -u low -t 2000
+    ${lib.getExe' libnotify "notify-send"} -a "mpris" \
+      "''${metadata[xesam:title]}" \
+      "''${metadata[xesam:artist]}''${metadata[xesam:album]:+\n''${metadata[xesam:album]}}" \
+      -i "''${metadata[mpris:artUrl]}" \
+      -u low -t 2000
   }
 
   function notify_progress {
-    local artist album title art_path duration position time progress
+    local -A metadata properties
 
-    artist=$(${lib.getExe mprisctl} metadata xesam:artist)
-    album=$(${lib.getExe mprisctl} metadata xesam:album)
-    title=$(${lib.getExe mprisctl} metadata xesam:title)
-    status=$([ "$(${lib.getExe mprisctl} player-properties PlaybackStatus)" == "Playing" ] && printf "" || printf "")
-    art_path=$(get_art_path)
-    duration=$(${lib.getExe mprisctl} metadata mpris:length)
-    position=$(${lib.getExe mprisctl} player-properties Position)
-    time="$(convert_time "$position") / $(convert_time "$duration")"
-    progress=$((position * 100 / duration))
+    while IFS= read -r line; do
+      metadata[''${line%%: *}]=''${line#*: }
+    done <<<"$(${lib.getExe mprisctl} metadata)"
+    while IFS= read -r line; do
+      properties[''${line%%: *}]=''${line#*: }
+    done <<<"$(${lib.getExe mprisctl} player-properties)"
 
-    ${lib.getExe' libnotify "notify-send"} -a "mpris" "$title" "''${artist:+$artist}''${album:+\n$album}\n$status $time" -i "''${art_path:- }" -u low -t 2000 -h int:value:$progress
+    ${lib.getExe' libnotify "notify-send"} -a "mpris" \
+      "''${metadata[xesam:title]}" \
+      "''${metadata[xesam:artist]}''${metadata[xesam:album]:+\n''${metadata[xesam:album]}}\n$([[ ''${properties[PlaybackStatus]} == Playing ]] && printf "" || printf "") $(convert_time "''${properties[Position]}") / $(convert_time "''${metadata[mpris:length]}")" \
+      -i "''${metadata[mpris:artUrl]}" \
+      -h int:value:$((properties[Position] * 100 / metadata[mpris:length])) \
+      -u low -t 2000
   }
 
   function notify_volume {
-    local artist album title art_path volume
+    local -A metadata properties
 
-    artist=$(${lib.getExe mprisctl} metadata xesam:albumArtist)
-    album=$(${lib.getExe mprisctl} metadata xesam:album)
-    title=$(${lib.getExe mprisctl} metadata xesam:title)
-    art_path=$(get_art_path)
-    volume=$(${lib.getExe mprisctl} player-properties Volume | awk '{ print int($1 * 100) }')
+    while IFS= read -r line; do
+      metadata[''${line%%: *}]=''${line#*: }
+    done <<<"$(${lib.getExe mprisctl} metadata)"
+    while IFS= read -r line; do
+      properties[''${line%%: *}]=''${line#*: }
+    done <<<"$(${lib.getExe mprisctl} player-properties)"
 
-    ${lib.getExe' libnotify "notify-send"} -a "control" "$title" "''${artist:+$artist}''${album:+\n$album}\n<b>Volume ''${volume}%</b>" -i "''${art_path:- }" -u low -t 2000 -h int:value:"$volume"
+    ${lib.getExe' libnotify "notify-send"} -a "control" \
+      "''${metadata[xesam:title]}" \
+      "''${metadata[xesam:artist]}''${metadata[xesam:album]:+\n''${metadata[xesam:album]}}\n<b>Volume $(awk -v v="''${properties[Volume]}" 'BEGIN { printf "%d", v*100 + 0.5 }')%</b>" \
+      -i "''${metadata[mpris:artUrl]}" \
+      -h int:value:$(awk -v v="''${properties[Volume]}" 'BEGIN { printf "%d", v*100 + 0.5 }') \
+      -u low -t 2000
   }
 
   function increment_volume {
